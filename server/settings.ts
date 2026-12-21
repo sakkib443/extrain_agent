@@ -2,7 +2,7 @@ import { decrypt, encrypt } from './crypto.ts';
 import type { Db } from './db.ts';
 
 export const BUSINESS_KEYS = ['businessName', 'logo', 'color', 'phone', 'address'] as const;
-export const KNOWLEDGE_KEYS = ['about', 'services', 'faq', 'never', 'orderFields', 'nudge', 'templates'] as const;
+export const KNOWLEDGE_KEYS = ['about', 'services', 'faq', 'never', 'orderFields', 'nudge', 'style', 'templates'] as const;
 export const SECRET_KEYS = ['aiKey', 'metaAppSecret', 'metaPageToken'] as const;
 export const CONNECTION_KEYS = ['metaAppId', 'metaPageId', 'aiModel', 'usdRate'] as const;
 /** Typed in on the channels page. */

@@ -114,7 +114,7 @@ export function demoReply(settings: Settings, history: HistoryItem[]): AiReply {
   if (COMPLAINT.test(text)) {
     return reply('দুঃখিত, আপনার অসুবিধার জন্য। আমাদের টিমের একজন বিষয়টা দেখে আপনাকে জানাবেন।', { needsHuman: true, complaint: 'কাস্টমার অসন্তুষ্ট বা সমস্যার কথা বলেছেন', reason: 'কাস্টমার অভিযোগ করেছেন' });
   }
-  if (IS_HUMAN.test(text)) return reply(`আমি ${k.businessName}-এর AI সহকারী। দরকার হলে আমাদের টিমের একজনও আপনার সাথে কথা বলবেন। কীভাবে সাহায্য করতে পারি?`);
+  if (IS_HUMAN.test(text)) return reply(`জি স্যার, আমি ${k.businessName}-এর অটো অ্যাসিস্ট্যান্ট, আমাদের টিমও সাথে আছে। চাইলে এখনই টিমের কাউকে জানাচ্ছি।`);
   if (PERSON.test(text)) {
     return reply('জি, আমাদের টিমের একজন আপনার সাথে যোগাযোগ করবেন।', {
       needsHuman: true, reason: 'অর্ডার, দামাদামি বা মানুষের সাথে কথা বলতে চেয়েছেন',

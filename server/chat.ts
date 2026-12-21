@@ -248,11 +248,11 @@ export class Chat {
     }));
   }
 
-  /** Tells people that an AI is writing, at the start of a chat and after a long gap. */
+  /** Says who is writing, at the start of a chat and after a long gap. Asked directly, the AI says it is an assistant (rule 5). */
   private withDisclosure(id: number, text: string): string {
     if (!text) return '';
     const recent = this.db.prepare(`SELECT 1 FROM messages WHERE conversation_id = ? AND sender = 'ai' AND status = 'sent' AND at > ?`).get(id, Date.now() - 24 * HOUR);
-    return recent ? text : `আমি ${this.settings.get('businessName')}-এর AI সহকারী।\n${text}`;
+    return recent ? text : `${this.settings.get('businessName')} থেকে বলছি।\n${text}`;
   }
 
   private saveMedia(id: number, reply: AiReply): void {

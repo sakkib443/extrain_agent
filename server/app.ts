@@ -332,7 +332,7 @@ export async function buildApp(options: AppOptions) {
 
   app.get('/api/settings/knowledge', { config: { access: MANAGERS } }, async () => settings.getMany(KNOWLEDGE_KEYS));
   app.put('/api/settings/knowledge', { config: { access: MANAGERS } }, async (req) => {
-    const body = parse(z.object({ about: text(5000), services: text(20000), faq: text(40000), never: text(5000), orderFields: text(2000), nudge: text(300).default(''),
+    const body = parse(z.object({ about: text(5000), services: text(20000), faq: text(40000), never: text(5000), orderFields: text(2000), nudge: text(300).default(''), style: text(6000).default(''),
       templates: z.array(z.object({ name: text(60).min(1, 'টেমপ্লেটের নাম দিন'), when: text(300), text: text(4000).min(1, 'টেমপ্লেটের লেখা দিন') }), 'টেমপ্লেট ঠিকভাবে আসেনি').max(40, 'টেমপ্লেট ৪০টার বেশি না').default([]) }), req.body);
     const names = body.templates.map((t) => t.name.trim());
     if (new Set(names).size !== names.length) throw new HttpError(400, 'দুইটা টেমপ্লেটের নাম একই হয়েছে');

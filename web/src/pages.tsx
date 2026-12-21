@@ -69,7 +69,7 @@ function Checklist({ me }: { me: Me }) {
   );
 }
 
-type Knowledge = Record<'about' | 'services' | 'faq' | 'never' | 'orderFields' | 'nudge' | 'templates', string>;
+type Knowledge = Record<'about' | 'services' | 'faq' | 'never' | 'orderFields' | 'nudge' | 'style' | 'templates', string>;
 interface Template { name: string; when: string; text: string }
 const readTemplates = (json: string): Template[] => { try { return JSON.parse(json || '[]'); } catch { return []; } };
 
@@ -88,6 +88,7 @@ export function KnowledgePage() {
         <Field label="সাধারণ প্রশ্ন ও উত্তর" hint="কাস্টমাররা যে ১০-১৫টা প্রশ্ন বেশি করে" rows={12} placeholder={'প্রশ্ন: কত দিন লাগে?\nউত্তর: ...'} {...field('faq')} />
         <Field label="AI কী কখনো বলবে না" rows={4} placeholder="নিজে থেকে ডিসকাউন্ট দেবে না" {...field('never')} />
         <Field label="কাজের কথায় ফেরানোর প্রশ্ন" hint="সালাম, গল্পগুজব বা বাইরের প্রশ্নের পর AI এটা জিজ্ঞেস করবে" placeholder="স্যার, আপনার কী ধরনের ওয়েবসাইট লাগবে?" {...field('nudge')} />
+        <Field label="কথা বলার ধরন (নমুনা চ্যাট)" hint="আপনার নিজের আসল কয়েকটা চ্যাট দিন। AI এই ধরনে কথা বলবে। কাস্টমারের নাম আর নম্বর বাদ দিন" rows={10} placeholder={'কাস্টমার: একটা ওয়েবসাইট লাগবে\nআমরা: ওকে স্যার, কী ধরনের ব্যবসা আপনার?'} {...field('style')} />
         <Field label="অর্ডারের সময় কী কী তথ্য নেবে" rows={3} placeholder="নাম, ফোন, ঠিকানা" {...field('orderFields')} />
         <fieldset className="templates">
           <legend>মেসেজ টেমপ্লেট</legend>

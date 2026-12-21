@@ -136,7 +136,7 @@ test('a message with a wrong signature is refused and not saved', async () => {
 test('a customer gets one answer, with the AI notice only the first time', async () => {
   await webhook([event({ text: 'dam koto?' })]);
   await settle();
-  assert.deepEqual(sent, ['আমি টেস্ট দোকান-এর AI সহকারী।\nঠিক আছে']);
+  assert.deepEqual(sent, ['টেস্ট দোকান থেকে বলছি।\nঠিক আছে']);
   await webhook([event({ text: 'আর?' })]);
   await settle();
   assert.equal(sent[1], 'ঠিক আছে');
@@ -651,7 +651,7 @@ test('WhatsApp: number, name and ad are kept, the answer goes back by WhatsApp, 
   await metaWebhook(waMessage('একটা ই-কমার্স সাইট লাগবে', 'w1'));
   await metaWebhook(waMessage('একটা ই-কমার্স সাইট লাগবে', 'w1')); // sent twice by WhatsApp: saved once
   await settle();
-  assert.deepEqual(sentWa, [{ to: '8801712345678', text: 'আমি টেস্ট দোকান-এর AI সহকারী।\nজি স্যার' }]);
+  assert.deepEqual(sentWa, [{ to: '8801712345678', text: 'টেস্ট দোকান থেকে বলছি।\nজি স্যার' }]);
   assert.equal(sent.length, 0);
   assert.match(aiRequests[0].messages[0].content, /WhatsApp chat/);
   const [c] = await chats();
@@ -705,7 +705,7 @@ test('website chat box: only listed sites, a visitor sees only their own chat, a
   await settle();
   const all = (await site('GET', '/api/site/messages?after=0', { token, origin: 'https://example.com' })).json();
   assert.deepEqual(all.map((m: any) => m.who), ['me', 'them']);
-  assert.equal(all[1].text, 'আমি টেস্ট দোকান-এর AI সহকারী।\nজি স্যার, বলুন');
+  assert.equal(all[1].text, 'টেস্ট দোকান থেকে বলছি।\nজি স্যার, বলুন');
   assert.equal(all[1].userName, undefined);
   // Someone else's token sees nothing.
   const other = (await site('POST', '/api/site/start', { body: {} })).json().token;
@@ -755,13 +755,13 @@ test('YouTube: connected through Google, new comments become chats, and answers 
   ai = () => answer({ reply: 'স্যার, ইনবক্সে মেসেজ দিন' });
   await ctx.pollYouTube();
   await settle();
-  assert.deepEqual(sentYt, [{ parentId: 'thread1', text: 'আমি টেস্ট দোকান-এর AI সহকারী।\nস্যার, ইনবক্সে মেসেজ দিন' }]);
+  assert.deepEqual(sentYt, [{ parentId: 'thread1', text: 'টেস্ট দোকান থেকে বলছি।\nস্যার, ইনবক্সে মেসেজ দিন' }]);
   assert.match(aiRequests[0].messages[0].content, /PUBLIC reply under a YouTube comment/);
   const list = await chats();
   assert.equal(list.length, 1);
   assert.deepEqual([list[0].channel, list[0].name, list[0].origin], ['youtube', 'viewer', 'ভিডিও: ই-কমার্স সাইট কীভাবে বানাবেন']);
   // Our own answer comes back in the next fetch; it is not a new team message.
-  replies = [comment('reply-1', 'UC-OWN', 'আমি টেস্ট দোকান-এর AI সহকারী।\nস্যার, ইনবক্সে মেসেজ দিন')];
+  replies = [comment('reply-1', 'UC-OWN', 'টেস্ট দোকান থেকে বলছি।\nস্যার, ইনবক্সে মেসেজ দিন')];
   await ctx.pollYouTube();
   await settle();
   const messages = (await call('GET', `/api/chats/${list[0].id}/messages`)).body;
