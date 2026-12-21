@@ -8,17 +8,21 @@ import { Loading, Page, useLoad } from './ui.tsx';
 
 interface Message {
   id: number; sender: 'customer' | 'ai' | 'human'; kind: string; text: string; mediaText: string | null;
-  at: number; status: 'sending' | 'sent' | 'failed' | 'unknown'; note: string; userName?: string;
+  at: number; status: 'sending' | 'sent' | 'failed' | 'unknown'; note: string; userName?: string; costTaka?: number | null;
 }
 interface Chat {
   id: number; channel: ChannelKey; contact: string; origin: string; name: string; lastMessageAt: number; lastCustomerAt: number; needsHuman: number; reason: string;
-  createdAt: number; paused: number; complaint: string | null; lastText: string; lastSender: Message['sender'] | null; unread: number; demo: number; leadId: number | null;
+  createdAt: number; paused: number; complaint: string | null; lastText: string; lastSender: Message['sender'] | null; unread: number; demo: number; leadId: number | null; costTaka?: number;
 }
 const DAY = 24 * 60 * 60 * 1000;
 /** In the list: only the time for today, only the date for older chats, so the name has room. */
 const listTime = (ms: number) => (new Date(ms).toDateString() === new Date().toDateString()
   ? new Date(ms).toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' })
   : new Date(ms).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' }));
+/** Under one taka it is shown in poisha: 0.11 taka = 11 poisha. */
+const money = (taka: number) => (taka < 1
+  ? `${(taka * 100).toLocaleString('bn-BD', { maximumFractionDigits: 1 })} পয়সা`
+  : `${taka.toLocaleString('bn-BD', { maximumFractionDigits: 2 })} টাকা`);
 const SENDER = { customer: 'কাস্টমার', ai: 'AI', human: 'টিম' };
 const Avatar = ({ chat }: { chat: Chat }) => <span className={`avatar c${chat.id % 6}`} aria-hidden="true">{chat.name ? [...chat.name][0] : chat.id}</span>;
 const chatName = (c: Chat) => c.name || c.contact || `কাস্টমার #${c.id}`;
@@ -36,6 +40,7 @@ function Thread({ messages, waiting, empty, channel = 'facebook' }: { messages: 
         <div key={m.id} className={m.sender === 'customer' ? 'bubble' : m.sender === 'human' ? 'bubble ours team' : 'bubble ours'}>
           {m.text}{m.mediaText && `\n${m.mediaText}`}
           <small>{SENDER[m.sender]}{m.userName ? ` (${m.userName})` : m.sender === 'human' ? ` (${CHANNEL_NAME[channel]} থেকে)` : ''}, {formatTime(m.at)}</small>
+          {typeof m.costTaka === 'number' && <small className="cost">{m.costTaka > 0 ? `খরচ ${money(m.costTaka)}` : 'খরচ নেই, AI লাগেনি'}</small>}
           {m.status === 'failed' && <small className="alert">পাঠানো যায়নি</small>}
           {m.status === 'unknown' && <small className="alert">পৌঁছেছে কি না নিশ্চিত নয়</small>}
           {m.note && <span className="flag">টিমকে জানাবে: {m.note}</span>}
@@ -207,7 +212,7 @@ function ChatView({ id, base, back, changed }: { id: number; base: string; back:
         <Avatar chat={chat} />
         <div className="chat-who">
           <h2>{chatName(chat)}</h2>
-          <p className="source"><ChannelTag channel={chat.channel} />{chat.contact && chat.contact !== chat.name && <span>{chat.contact}</span>}{chat.origin && <span>{chat.origin}</span>}<span>প্রথম মেসেজ {formatTime(chat.createdAt)}</span></p>
+          <p className="source"><ChannelTag channel={chat.channel} />{chat.contact && chat.contact !== chat.name && <span>{chat.contact}</span>}{chat.origin && <span>{chat.origin}</span>}<span>প্রথম মেসেজ {formatTime(chat.createdAt)}</span>{!!chat.costTaka && <span>এই চ্যাটে AI-এর মোট খরচ {money(chat.costTaka)}</span>}</p>
         </div>
         {chat.complaint && <button className="primary" onClick={() => act('resolve')}>অভিযোগ সমাধান হয়েছে</button>}
         {!!chat.needsHuman && !chat.complaint && <button className="primary" onClick={() => act('handled')}>দেখা হয়েছে</button>}

@@ -348,6 +348,24 @@ export async function buildApp(options: AppOptions) {
     models: options.production ? AI_MODELS : [...AI_MODELS, DEMO_MODEL],
     saved: Object.fromEntries(SECRET_KEYS.map((k) => [k, settings.hasSecret(k)])),
   }));
+  /** Asks OpenRouter whether the saved key works and how much money is left. */
+  app.get('/api/settings/ai-account', { config: { access: SUPER } }, async () => {
+    const key = settings.getSecret('aiKey');
+    if (!key) throw new HttpError(400, 'আগে AI-এর key দিন');
+    const ask = async (path: string) => {
+      try {
+        const res = await fetchFn(`https://openrouter.ai/api/v1/${path}`, { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15_000) });
+        return { status: res.status, data: ((await res.json()) as any)?.data };
+      } catch { return { status: 0, data: null }; }
+    };
+    const [k, c] = await Promise.all([ask('key'), ask('credits')]);
+    if (k.status === 401 || k.status === 403) throw new HttpError(400, 'key কাজ করছে না। OpenRouter থেকে নতুন key এনে বসান');
+    if (k.status !== 200 || !k.data) throw new HttpError(502, 'OpenRouter-এর সাথে যোগাযোগ হচ্ছে না, একটু পরে দেখুন');
+    // The key may have its own limit, lower than the money in the account.
+    const left = [k.data.limit_remaining, c.status === 200 && c.data ? c.data.total_credits - c.data.total_usage : null].filter((n) => typeof n === 'number');
+    const expires = Date.parse(k.data.expires_at ?? '');
+    return { leftUsd: left.length ? Math.max(0, Math.min(...left)) : null, rate: Number(settings.get('usdRate')), expiresAt: expires || null };
+  });
   app.put('/api/settings/connections', { config: { access: SUPER } }, async (req) => {
     const digits = z.string().trim().regex(/^\d{0,30}$/, 'ID-তে শুধু ইংরেজি সংখ্যা দিন').optional();
     const secret = z.string().trim().max(2000, 'লেখা খুব বড়').optional();
@@ -700,6 +718,7 @@ export async function buildApp(options: AppOptions) {
 
   // The inbox is for everyone on the team.
   const TEAM = ['superadmin', 'admin', 'employee'] as const;
+  const seesCost = (req: FastifyRequest) => (MANAGERS as readonly string[]).includes(req.user!.role);
   app.get('/api/attention', { config: { access: TEAM } }, async () => chat.attention());
   app.get('/api/chats', { config: { access: TEAM } }, async (req) => {
     const { filter, q, channel } = parse(z.object({ filter: z.enum(['all', 'unread', 'human', 'complaint', 'paused']).default('all'), q: text(100).default(''), channel: z.enum(CHANNELS).optional() }), req.query);
@@ -710,8 +729,11 @@ export async function buildApp(options: AppOptions) {
     if (!chat.exists(id)) throw new HttpError(404, 'চ্যাট পাওয়া যায়নি');
     return id;
   };
-  app.get('/api/chats/:id', { config: { access: TEAM } }, async (req) => chat.one(chatId(req)));
-  app.get('/api/chats/:id/messages', { config: { access: TEAM } }, async (req) => chat.messages(chatId(req)));
+  app.get('/api/chats/:id', { config: { access: TEAM } }, async (req) => {
+    const id = chatId(req);
+    return { ...chat.one(id), ...(seesCost(req) ? { costTaka: chat.costTaka(id) } : {}) };
+  });
+  app.get('/api/chats/:id/messages', { config: { access: TEAM } }, async (req) => chat.messages(chatId(req), seesCost(req)));
   app.post('/api/chats/:id/read', { config: { access: TEAM } }, async (req) => {
     chat.markRead(chatId(req));
     return { ok: true };
@@ -725,7 +747,7 @@ export async function buildApp(options: AppOptions) {
       if (err instanceof ReplyError) throw new HttpError(400, err.message);
       throw err;
     }
-    return chat.messages(id);
+    return chat.messages(id, seesCost(req));
   });
   app.post('/api/chats/:id/action', { config: { access: TEAM } }, async (req) => {
     const id = chatId(req);

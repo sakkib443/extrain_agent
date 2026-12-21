@@ -164,6 +164,14 @@ const MIGRATIONS = [
   ALTER TABLE leads ADD COLUMN channel TEXT NOT NULL DEFAULT 'manual';
   UPDATE leads SET channel = coalesce((SELECT channel FROM conversations WHERE id = leads.conversation_id), 'manual');
   `,
+  // What each AI answer cost. Older answers get the cost that was noted in the moment before they were saved.
+  `
+  ALTER TABLE messages ADD COLUMN cost_usd REAL;
+  UPDATE messages SET cost_usd = (SELECT u.cost_usd FROM ai_usage u WHERE u.conversation_id = messages.conversation_id
+      AND u.model <> 'demo' AND u.at BETWEEN messages.at - 1000 AND messages.at ORDER BY u.id DESC LIMIT 1)
+    WHERE sender = 'ai' AND NOT EXISTS (SELECT 1 FROM messages e WHERE e.conversation_id = messages.conversation_id
+      AND e.sender = 'ai' AND e.id < messages.id AND e.at >= messages.at - 1000);
+  `,
 ];
 
 export type Db = DatabaseSync;

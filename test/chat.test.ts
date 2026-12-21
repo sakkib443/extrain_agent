@@ -33,6 +33,8 @@ const fakeFetch = (async (input: string | URL, init?: RequestInit) => {
   const url = String(input);
   const body = init?.body && !String(init.body).startsWith('client_id=') ? JSON.parse(String(init.body)) : null;
   if (url.startsWith('https://openrouter.ai/')) {
+    if (url.endsWith('/key')) return Response.json({ data: { limit_remaining: 5, expires_at: '2027-01-05T00:00:00Z' } });
+    if (url.endsWith('/credits')) return Response.json({ data: { total_credits: 55, total_usage: 38 } });
     aiRequests.push(body);
     const out = await ai(body);
     return Response.json(out, { status: out.error?.code ?? 200 });
@@ -776,4 +778,32 @@ test('sample chats show every channel', async () => {
   assert.deepEqual([...kinds].sort(), ['facebook', 'instagram', 'website', 'whatsapp', 'youtube']);
   // Nothing goes out from sample chats.
   assert.equal(sent.length + sentWa.length + sentYt.length, 0);
+});
+
+test('managers see what each AI answer cost; employees do not, and the key is never shown', async () => {
+  await webhook([event({ text: 'dam koto?' })]);
+  await settle();
+  const [{ id }] = await chats();
+  const mine = (await call('GET', `/api/chats/${id}/messages`)).body;
+  assert.equal(mine[0].costTaka, null);
+  assert.ok(Math.abs(mine[1].costTaka - 0.122) < 1e-9);
+  assert.ok(Math.abs((await call('GET', `/api/chats/${id}`)).body.costTaka - 0.122) < 1e-9);
+
+  const account = await call('GET', '/api/settings/ai-account');
+  assert.equal(account.body.leftUsd, 5); // the key's own limit is lower than the 17 in the account
+  assert.ok(account.body.expiresAt > 0);
+  assert.ok(!JSON.stringify(account.body).includes('ai-key'));
+
+  await call('POST', '/api/users', { name: 'রহিম', username: 'rahim', role: 'employee', password: 'temporary-pass-1' });
+  const post = (url: string, payload: object, cookie = '') => ctx.app.inject({ method: 'POST', url, payload, headers: { 'x-app': '1' }, cookies: { session: cookie } });
+  const boss = session;
+  session = (await post('/api/login', { username: 'rahim', password: 'temporary-pass-1' })).cookies.find((c) => c.name === 'session')!.value;
+  const changed = await post('/api/me/password', { current: 'temporary-pass-1', next: 'rahim-new-pass-1' }, session);
+  session = changed.cookies.find((c) => c.name === 'session')?.value ?? session;
+  const theirs = await call('GET', `/api/chats/${id}/messages`);
+  assert.equal(theirs.status, 200);
+  assert.ok(!('costTaka' in theirs.body[1]));
+  assert.ok(!('costTaka' in (await call('GET', `/api/chats/${id}`)).body));
+  assert.equal((await call('GET', '/api/settings/ai-account')).status, 403);
+  session = boss;
 });

@@ -337,3 +337,8 @@ button.rp-pick { background: none; border: 0; padding: 0; min-height: 0; color: 
 button.rp-pick:hover { text-decoration-color: currentColor; }
 .rp-filters .ch-select select { min-height: 2.5rem; }
 @media (max-width: 640px) { .search-row { flex-wrap: wrap; } .ch-select, .ch-select select { width: 100%; } }
+
+/* Cost of each AI answer, and the AI account on the connections page */
+.bubble .cost { opacity: .85; }
+.ai-account { display: grid; gap: .4rem; margin-bottom: 1.25rem; padding: .9rem 1rem; border: 1px solid var(--line); border-left: 4px solid #2fb573; border-radius: var(--r); } .ai-account.off { border-left-color: #ffa62b; }
+.ai-account p { margin: 0; } .ai-account .line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; } .ai-account .alert { color: #ffa62b; font-weight: 600; }

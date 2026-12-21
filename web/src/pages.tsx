@@ -240,6 +240,30 @@ interface Connections {
   metaAppId: string; metaPageId: string; aiModel: string; usdRate: string; models: string[]; verifyToken: string; pageName: string;
   saved: Record<SecretKey, boolean>;
 }
+interface AiAccount { leftUsd: number | null; rate: number; expiresAt: number | null }
+/** Shows that the key is there, and on request whether it works and how much money is left. */
+function AiAccountBox({ saved }: { saved: boolean }) {
+  const [info, setInfo] = useState<AiAccount | null>(null);
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!saved) return <div className="ai-account off"><strong>○ OpenRouter যুক্ত নেই</strong><p>নিচের ঘরে key বসিয়ে সেভ করুন।</p></div>;
+  const check = async () => {
+    setBusy(true);
+    setProblem('');
+    try { setInfo(await api<AiAccount>('GET', '/settings/ai-account')); } catch (err) { setInfo(null); setProblem((err as Error).message); } finally { setBusy(false); }
+  };
+  const n = (v: number, digits: number) => v.toLocaleString('bn-BD', { maximumFractionDigits: digits });
+  const days = info?.expiresAt ? Math.ceil((info.expiresAt - Date.now()) / 86_400_000) : null;
+  return (
+    <div className="ai-account">
+      <div className="line"><strong>● OpenRouter-এর key সেভ করা আছে</strong><button type="button" onClick={check} disabled={busy}>{busy ? 'দেখছি…' : 'কাজ করছে কি না ও কত টাকা বাকি দেখুন'}</button></div>
+      {info && <p role="status">key ঠিকমতো কাজ করছে। {info.leftUsd === null ? 'বাকি টাকা OpenRouter-এর সাইটে দেখুন।' : <>খরচ করা যাবে <b>${n(info.leftUsd, 2)}</b>, প্রায় <b>{n(info.leftUsd * info.rate, 0)} টাকা</b>।</>}</p>}
+      {days !== null && <p className={days <= 30 ? 'alert' : ''}>এই key-এর মেয়াদ {new Date(info!.expiresAt!).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })} পর্যন্ত। তার আগে নতুন key বসাবেন, না হলে AI উত্তর দেওয়া বন্ধ করবে।</p>}
+      {problem && <p className="error" role="alert">{problem}</p>}
+      <p className="muted small">রিচার্জ করতে: <a href="https://openrouter.ai/settings/credits" target="_blank" rel="noreferrer">openrouter.ai</a></p>
+    </div>
+  );
+}
 export function ConnectionsPage() {
   const { data, setData, error, reload } = useLoad<Connections>('/settings/connections');
   const [secrets, setSecrets] = useState<Partial<Record<SecretKey, string>>>({});
@@ -268,6 +292,7 @@ export function ConnectionsPage() {
         return 'সেভ হয়েছে';
       }}>
         <h2>AI</h2>
+        <AiAccountBox saved={data.saved.aiKey} />
         {secret('aiKey', 'OpenRouter API key')}
         <div className="field">
           <label htmlFor="model">AI মডেল</label>

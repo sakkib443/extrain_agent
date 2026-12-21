@@ -192,7 +192,8 @@ export class Chat {
       if (newlyFlagged) kinds.push('human');
       if (reply.reply) kinds.push('reply');
       if (reply.lead) this.leads.fromChat(id, reply.lead, 'AI');
-      return parts.map((text) => this.saveReply(id, text, reply, 'sending'));
+      // A long answer goes out in parts; its cost is shown once, on the first.
+      return parts.map((text, i) => this.saveReply(id, text, reply, 'sending', i === 0 ? reply.costUsd : null));
     });
     this.notify(id, kinds, { reason: reply.complaint || reply.reason, reply: reply.reply });
     for (const [i, row] of rows.entries()) {
@@ -261,11 +262,11 @@ export class Chat {
     }
   }
 
-  private saveReply(id: number, text: string, reply: AiReply, status: string): number {
+  private saveReply(id: number, text: string, reply: AiReply, status: string, costUsd: number | null): number {
     const at = Date.now();
     const { lastInsertRowid } = this.db.prepare(
-      `INSERT INTO messages (conversation_id, sender, kind, text, at, status, note) VALUES (?, 'ai', 'text', ?, ?, ?, ?)`,
-    ).run(id, text, at, status, reply.needsHuman ? reply.reason : '');
+      `INSERT INTO messages (conversation_id, sender, kind, text, at, status, note, cost_usd) VALUES (?, 'ai', 'text', ?, ?, ?, ?, ?)`,
+    ).run(id, text, at, status, reply.needsHuman ? reply.reason : '', this.settings.get('aiModel') === DEMO_MODEL ? null : costUsd);
     this.db.prepare('UPDATE conversations SET last_message_at = ? WHERE id = ?').run(at, id);
     return Number(lastInsertRowid);
   }
@@ -299,7 +300,7 @@ export class Chat {
         const reply = await generateReply(this.settings, await this.history(id), this.options.fetch);
         if (this.closed) return;
         this.recordCost(id, reply.costUsd);
-        this.saveReply(id, reply.reply || '(AI মনে করেছে উত্তর লাগবে না)', reply, 'sent');
+        this.saveReply(id, reply.reply || '(AI মনে করেছে উত্তর লাগবে না)', reply, 'sent', reply.costUsd);
         if (reply.complaint) this.db.prepare(`UPDATE messages SET note = 'অভিযোগ: ' || ? WHERE id = (SELECT max(id) FROM messages WHERE conversation_id = ?)`).run(reply.complaint, id);
       } catch (err) {
         if (!this.closed) this.recordCost(id, err instanceof AiError ? err.costUsd : 0);
@@ -311,7 +312,7 @@ export class Chat {
   }
 
   testMessages(userId: number) {
-    return this.messages(this.conversation('test', String(userId)));
+    return this.messages(this.conversation('test', String(userId)), true);
   }
 
   clearTest(userId: number): void {
@@ -365,11 +366,18 @@ export class Chat {
   }
 
   // ── For the team's screens ──────────────────────────────────────────────
-  messages(id: number) {
+  /** `withCost` is for managers only: what each AI answer cost, in taka. */
+  messages(id: number, withCost = false) {
     return this.db.prepare(
-      `SELECT id, sender, kind, text, media_text mediaText, at, status, note, user_name userName FROM
+      `SELECT id, sender, kind, text, media_text mediaText, at, status, note, user_name userName${withCost ? ', cost_usd * ? costTaka' : ''} FROM
          (SELECT * FROM messages WHERE conversation_id = ? ORDER BY at DESC, id DESC LIMIT 200) ORDER BY at, id`,
-    ).all(id);
+    ).all(...(withCost ? [Number(this.settings.get('usdRate'))] : []), id);
+  }
+
+  /** Everything the AI cost in one chat, also answers that were thrown away because the customer wrote more. */
+  costTaka(id: number): number {
+    const { usd } = this.db.prepare('SELECT coalesce(sum(cost_usd), 0) usd FROM ai_usage WHERE conversation_id = ?').get(id) as { usd: number };
+    return usd * Number(this.settings.get('usdRate'));
   }
 
   list(filter: ChatFilter, search = '', channel?: ChannelKey) {
