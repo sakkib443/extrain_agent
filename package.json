@@ -7,9 +7,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "vite build",
-    "start": "node server/index.ts",
-    "dev": "vite",
+    "build": "node init && vite build",
+    "start": "node init && node server/index.ts",
+    "dev": "node init && vite",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts"
   },
@@ -17,7 +17,9 @@
     "@fastify/cookie": "^11.1.6",
     "@fastify/helmet": "^13.2.1",
     "@fastify/static": "^11.0.0",
+    "dotenv": "^8.2.0",
     "fastify": "^5.12.10",
+    "node-fetch": "^3.3.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {

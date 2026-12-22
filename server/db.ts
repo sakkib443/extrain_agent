@@ -172,6 +172,25 @@ const MIGRATIONS = [
     WHERE sender = 'ai' AND NOT EXISTS (SELECT 1 FROM messages e WHERE e.conversation_id = messages.conversation_id
       AND e.sender = 'ai' AND e.id < messages.id AND e.at >= messages.at - 1000);
   `,
+  // Posts to the Facebook Page, Instagram and YouTube, with the numbers each one got.
+  `
+  CREATE TABLE media (
+    id TEXT PRIMARY KEY, kind TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, name TEXT NOT NULL,
+    created_at INTEGER NOT NULL, removed INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE posts (
+    id INTEGER PRIMARY KEY, created_at INTEGER NOT NULL, user_name TEXT NOT NULL, text TEXT NOT NULL, link TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL DEFAULT '', media_id TEXT REFERENCES media(id), privacy TEXT NOT NULL DEFAULT 'public',
+    publish_at INTEGER NOT NULL, status TEXT NOT NULL, base_url TEXT NOT NULL DEFAULT ''
+  );
+  CREATE INDEX posts_due ON posts (status, publish_at);
+  CREATE TABLE post_targets (
+    post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE, channel TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'waiting',
+    remote_id TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', published_at INTEGER,
+    views INTEGER, likes INTEGER, comments INTEGER, shares INTEGER, stats_at INTEGER,
+    PRIMARY KEY (post_id, channel)
+  );
+  `,
 ];
 
 export type Db = DatabaseSync;

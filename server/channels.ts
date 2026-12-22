@@ -206,7 +206,7 @@ export class YouTube implements Sender {
     return this.settings.get('youtubeChannelTitle');
   }
 
-  private async accessToken(): Promise<string> {
+  async accessToken(): Promise<string> {
     if (this.token && this.token.until > Date.now()) return this.token.value;
     const refresh = this.settings.getSecret('youtubeRefreshToken');
     if (!refresh) throw new FacebookError('token', 'YouTube যুক্ত করা হয়নি');

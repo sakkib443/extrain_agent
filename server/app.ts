@@ -15,6 +15,9 @@ import { DEMO_MODEL } from './demo.ts';
 import { Facebook, FacebookError, Instagram, readWebhook, validSignature } from './facebook.ts';
 import { CHANNEL_NAME, CHANNELS, readWhatsApp, website, WhatsApp, YouTube, type ChannelKey } from './channels.ts';
 import { WIDGET_JS, WIDGET_TEST_HTML } from './widget.ts';
+import { createReadStream } from 'node:fs';
+import type { Readable } from 'node:stream';
+import { POST_CHANNELS, PostError, Posts } from './posts.ts';
 import { NOTIFY_KEYS, Telegram, TelegramError } from './telegram.ts';
 import {
   BUSINESS_KEYS, CHANNEL_KEYS, CONNECTION_KEYS, KNOWLEDGE_KEYS, SECRET_KEYS, Settings, templatesOf,
@@ -76,6 +79,8 @@ export interface AppOptions {
   fetch?: typeof fetch;
   replyWait?: number;
   retryAfter?: number[];
+  /** How long to wait between checks while Instagram takes in a video. */
+  instagramWait?: number;
 }
 
 export async function buildApp(options: AppOptions) {
@@ -105,10 +110,12 @@ export async function buildApp(options: AppOptions) {
       settings.set('youtubeError', `${Date.now()}|${err instanceof FacebookError ? err.message : 'YouTube থেকে কমেন্ট আনা যায়নি'}`);
     }
   };
+  const posts = new Posts(db, settings, youtube, fetchFn, options.dataDir, options.instagramWait);
   const youtubeTimer = setInterval(() => void pollYouTube(), 5 * 60_000);
   youtubeTimer.unref();
   app.addHook('onClose', async () => {
     clearInterval(youtubeTimer);
+    await posts.close();
     await chat.close();
     db.close();
   });
@@ -132,7 +139,8 @@ export async function buildApp(options: AppOptions) {
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:'],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        mediaSrc: ["'self'", 'blob:'],
         fontSrc: ["'self'", 'data:'],
         styleSrc: ["'self'", "'unsafe-inline'"],
         frameAncestors: ["'none'"],
@@ -883,6 +891,70 @@ export async function buildApp(options: AppOptions) {
       .all(before ?? Number.MAX_SAFE_INTEGER);
   });
 
+  // ── Posts to Facebook, Instagram and YouTube ────────────────────────────
+  const postCall = async <T>(fn: () => T | Promise<T>): Promise<T> => {
+    try {
+      return await fn();
+    } catch (err) {
+      if (err instanceof PostError) throw new HttpError(err.status, err.message);
+      throw err;
+    }
+  };
+  const postId = (req: FastifyRequest) => parse(z.object({ id: z.coerce.number().int() }), req.params).id;
+  // Files come as they are, not as JSON, and are written to disk while they arrive.
+  await app.register(async (scope) => {
+    scope.addContentTypeParser(/^(image|video)\//, (_req, payload, done) => done(null, payload));
+    scope.post('/api/media', { config: { access: MANAGERS } }, async (req) => {
+      const { name } = parse(z.object({ name: z.string().max(200).default('') }), req.query);
+      const mime = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+      if (!req.body) throw new HttpError(415, 'ছবি বা ভিডিও দিন');
+      return postCall(() => posts.saveMedia(req.body as Readable, mime, name));
+    });
+  });
+  // Public, because Instagram fetches the file itself. The names are long random words, so they cannot be guessed.
+  app.get('/media/:file', async (req, reply) => {
+    const { file } = parse(z.object({ file: z.string().regex(/^[a-f0-9]{32}\.[a-z0-9]{3,4}$/, 'পাওয়া যায়নি') }), req.params);
+    const found = posts.mediaFile(file);
+    if (!found) return reply.code(404).send({ error: 'পাওয়া যায়নি' });
+    return reply.header('content-type', found.mime).header('cache-control', 'public, max-age=86400')
+      .header('cross-origin-resource-policy', 'cross-origin').send(createReadStream(found.path));
+  });
+  app.get('/api/posts', { config: { access: MANAGERS } }, async (req) => {
+    const { filter } = parse(z.object({ filter: z.enum(['all', 'scheduled', 'done', 'failed']).default('all') }), req.query);
+    return { accounts: posts.accounts(), summary: posts.summary(), posts: posts.list(filter) };
+  });
+  app.post('/api/posts', { config: { access: MANAGERS } }, async (req) => {
+    const body = parse(z.object({
+      text: text(5000).default(''),
+      link: z.union([z.literal(''), z.string().trim().max(500).regex(/^https?:\/\/\S+$/, 'লিংক http দিয়ে শুরু হবে')]).default(''),
+      title: text(100).default(''),
+      mediaId: z.string().max(60).nullable().default(null),
+      channels: z.array(z.enum(POST_CHANNELS, 'জায়গা ঠিক নেই')).max(3),
+      publishAt: z.number().int().nullable().default(null),
+      privacy: z.enum(['public', 'unlisted', 'private']).default('public'),
+    }), req.body);
+    const baseUrl = settings.get('appUrl') || `${req.protocol}://${req.host}`;
+    const id = await postCall(() => posts.create({ ...body, userName: req.user!.name, baseUrl }));
+    audit(req.user, body.publishAt && body.publishAt > Date.now() ? 'পোস্টের সময় ঠিক করেছেন' : 'পোস্ট দিয়েছেন', `পোস্ট #${id}: ${body.channels.join(', ')}`);
+    return posts.one(id);
+  });
+  app.delete('/api/posts/:id', { config: { access: MANAGERS } }, async (req) => {
+    const id = postId(req);
+    await postCall(() => posts.remove(id));
+    audit(req.user, 'পোস্ট মুছেছেন', `পোস্ট #${id}`);
+    return { ok: true };
+  });
+  app.post('/api/posts/:id/retry', { config: { access: MANAGERS } }, async (req) => {
+    const id = postId(req);
+    await postCall(() => posts.retry(id));
+    return posts.one(id);
+  });
+  app.post('/api/posts/:id/stats', { config: { access: MANAGERS } }, async (req) => postCall(() => posts.refresh(postId(req))));
+  app.get('/api/posts/:id/comments', { config: { access: MANAGERS } }, async (req) => {
+    const { channel } = parse(z.object({ channel: z.enum(POST_CHANNELS) }), req.query);
+    return postCall(() => posts.comments(postId(req), channel));
+  });
+
   // ── Web pages ───────────────────────────────────────────────────────────
   const hasWeb = !!options.webDir && existsSync(join(options.webDir, 'index.html'));
   if (hasWeb) await app.register(fastifyStatic, { root: options.webDir! });
@@ -891,5 +963,5 @@ export async function buildApp(options: AppOptions) {
     return reply.code(404).send({ error: 'পাওয়া যায়নি' });
   });
 
-  return { app, db, settings, setupCode, pollYouTube };
+  return { app, db, settings, setupCode, pollYouTube, posts };
 }

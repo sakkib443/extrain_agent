@@ -342,3 +342,68 @@ button.rp-pick:hover { text-decoration-color: currentColor; }
 .bubble .cost { opacity: .85; }
 .ai-account { display: grid; gap: .4rem; margin-bottom: 1.25rem; padding: .9rem 1rem; border: 1px solid var(--line); border-left: 4px solid #2fb573; border-radius: var(--r); } .ai-account.off { border-left-color: #ffa62b; }
 .ai-account p { margin: 0; } .ai-account .line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; } .ai-account .alert { color: #ffa62b; font-weight: 600; }
+
+/* ── Posts page ─────────────────────────────────────────────────────────── */
+.post-accounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.post-account { display: flex; align-items: center; gap: .8rem; padding: .9rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.post-account .ch-icon { width: 2.2rem; height: 2.2rem; padding: .45rem; border-radius: 50%; background: color-mix(in srgb, currentColor 14%, transparent); flex: none; }
+.post-account div { display: grid; min-width: 0; flex: 1; } .post-account span { color: var(--muted); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-account.off { opacity: .7; } .post-account.off .ch-icon { filter: grayscale(1); }
+.post-account a { font-size: .9rem; white-space: nowrap; }
+.post-account.ch-facebook .ch-icon { color: var(--ch-facebook); } .post-account.ch-instagram .ch-icon { color: var(--ch-instagram); } .post-account.ch-youtube .ch-icon { color: var(--ch-youtube); }
+
+.composer { margin-bottom: 1.5rem; } .composer h2, .post-breakdown h2 { margin-top: 0; }
+.post-places { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; border: 0; padding: 0; margin: 0 0 1.25rem; }
+.post-places legend { margin-bottom: .5rem; font-weight: 600; }
+.post-place { display: flex; align-items: center; gap: .7rem; text-align: left; padding: .75rem .9rem; min-height: 3.6rem; border-radius: var(--r); border: 1px solid var(--btn-line); background: var(--input); color: var(--text); }
+.post-place .ch-icon { width: 1.5rem; height: 1.5rem; flex: none; }
+.post-place > span:not(.tick) { display: grid; flex: 1; min-width: 0; } .post-place small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-place .tick { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid var(--btn-line); display: grid; place-items: center; font-size: .85rem; flex: none; }
+.post-place.ch-facebook { --c: var(--ch-facebook); } .post-place.ch-instagram { --c: var(--ch-instagram); } .post-place.ch-youtube { --c: var(--ch-youtube); }
+.post-place .ch-icon { color: var(--c); }
+.post-place[aria-pressed='true'] { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--input)); }
+.post-place[aria-pressed='true'] .tick { background: var(--c); border-color: var(--c); color: var(--bg); font-weight: 700; }
+.post-place:disabled { opacity: .5; cursor: not-allowed; }
+.post-count { margin: .3rem 0 0; color: var(--muted); font-size: .85rem; text-align: right; } .post-count.over { color: var(--bad); }
+.field .post-drop, .post-drop { display: grid; gap: .3rem; justify-items: center; text-align: center; padding: 1.6rem 1rem; border: 1.5px dashed var(--btn-line); border-radius: var(--r); background: var(--input); cursor: pointer; }
+.post-drop:hover, .post-drop:focus-within { border-color: var(--teal); } .post-drop strong { font-size: 1.05rem; } .field .post-drop span { color: var(--muted); font-size: .9rem; }
+.post-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.post-drop .bar { width: min(20rem, 100%); height: .4rem; border-radius: 99px; background: var(--raised); overflow: hidden; } .post-drop .bar span { display: block; height: 100%; background: var(--teal); }
+.post-media { display: flex; gap: 1rem; align-items: center; padding: .75rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--input); }
+.post-media img, .post-media video { width: 9rem; max-height: 9rem; object-fit: cover; border-radius: calc(var(--r) - 2px); background: #000; }
+.post-media div { display: grid; gap: .3rem; justify-items: start; min-width: 0; } .post-media strong { overflow-wrap: anywhere; }
+.post-when { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: end; margin: 1rem 0; }
+.post-when fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 1.25rem; align-items: center; } .post-when legend { font-weight: 600; margin-bottom: .4rem; }
+.post-when fieldset label { display: flex; gap: .4rem; align-items: center; } .post-when .field { margin: 0; }
+.post-needs { margin: 0 0 1rem; padding: .7rem 1rem .7rem 2rem; border-radius: var(--r); background: var(--warn-bg); color: var(--warn); }
+.composer .actions .ok { color: var(--good); }
+
+.post-breakdown { margin-bottom: 1.5rem; } .post-breakdown h2 small { color: var(--muted); font-weight: 400; font-size: .9rem; margin-left: .4rem; }
+.post-list-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+.post-list-head h2 { margin: 0; } .post-list-head .filters { margin: 0; }
+.post-empty { padding: 2rem; text-align: center; background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r); }
+.post-card { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 1.25rem; padding: 1.1rem; margin-bottom: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.post-thumb { aspect-ratio: 1; border-radius: calc(var(--r) - 2px); overflow: hidden; background: var(--raised); display: grid; place-items: center; color: var(--muted); font-size: 1.6rem; font-weight: 700; }
+.post-thumb img, .post-thumb video { width: 100%; height: 100%; object-fit: cover; }
+.post-meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; color: var(--muted); font-size: .9rem; }
+.post-status { padding: .1rem .6rem; border-radius: 99px; font-size: .85rem; font-weight: 600; background: var(--raised); color: var(--soft); }
+.post-status.ok { background: var(--good-bg); color: var(--good); } .post-status.bad { background: var(--bad-bg); color: var(--bad); } .post-status.warn, .post-status.wait { background: var(--warn-bg); color: var(--warn); }
+.post-body h3 { margin: .5rem 0 0; font-size: 1.05rem; }
+.post-text { margin: .5rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.post-link { margin: .3rem 0 0; overflow-wrap: anywhere; font-size: .9rem; }
+.post-targets { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; gap: .5rem; }
+.post-targets li { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .55rem .75rem; border-radius: calc(var(--r) - 2px); background: var(--deep); }
+.post-targets .error { flex-basis: 100%; margin: 0; font-size: .9rem; }
+.post-numbers { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; align-items: baseline; color: var(--muted); font-size: .9rem; }
+.post-numbers b { color: var(--text); font-size: 1.05rem; font-weight: 600; } .post-numbers a { margin-left: auto; }
+.post-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .9rem; }
+.post-actions button { min-height: 2.3rem; padding: .3rem .8rem; font-size: .9rem; } .post-actions .small { font-size: .85rem; margin-left: auto; }
+.post-comments { margin-top: 1rem; padding: .9rem 1rem; border-radius: var(--r); border: 1px solid var(--line); background: var(--deep); }
+.post-comments h4 { margin: 0 0 .6rem; } .post-comments ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; }
+.post-comments li p { margin: .15rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+:root[data-theme='light'] .post-targets li, :root[data-theme='light'] .post-comments { background: var(--raised); }
+@media (max-width: 760px) {
+  .post-accounts, .post-places { grid-template-columns: 1fr; }
+  .post-card { grid-template-columns: 1fr; } .post-thumb { aspect-ratio: 16 / 9; }
+  .post-numbers a { margin-left: 0; }
+}

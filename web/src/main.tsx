@@ -16,6 +16,7 @@ import { Orb } from './orb.tsx';
 import { LeadsPage } from './leads.tsx';
 import { ReportPage } from './report.tsx';
 import { ChannelsPage } from './channelsPage.tsx';
+import { PostsPage } from './posts.tsx';
 import { Field, Form } from './ui.tsx';
 
 const ICONS: Record<string, string> = {
@@ -29,6 +30,7 @@ const ICONS: Record<string, string> = {
   '/audit': 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3.500 2',
   '/leads': 'M4 4h16v16H4zM4 9h16M4 14h16M10 4v16',
   '/report': 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
+  '/posts': 'M4 5h16v14H4zM4 15l4.500-4.500 3.500 3.500 2.500-2.500L20 17M15.500 9.500h.01',
   '/channels': 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   '/notifications': 'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 20.500a2 2 0 004 0',
   '/account': 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3',
@@ -41,6 +43,7 @@ const MENU: { to: string; label: string; group: string; roles: Role[] }[] = [
   { to: '/chats', label: 'Inbox', group: 'Workspace', roles: ALL },
   { to: '/leads', label: 'Lead Sheet', group: 'Workspace', roles: ALL },
   { to: '/report', label: 'Reports', group: 'Workspace', roles: ALL },
+  { to: '/posts', label: 'Posts', group: 'Workspace', roles: ['superadmin', 'admin'] },
   { to: '/test', label: 'AI Test', group: 'AI', roles: ['superadmin', 'admin'] },
   { to: '/knowledge', label: 'AI Knowledge', group: 'AI', roles: ['superadmin', 'admin'] },
   { to: '/team', label: 'Team', group: 'Settings', roles: ['superadmin'] },
@@ -204,6 +207,7 @@ function App() {
           {page('/chats', <ChatsPage me={me} />)}
           {page('/leads', <LeadsPage me={me} />)}
           {page('/report', <ReportPage me={me} />)}
+          {page('/posts', <PostsPage me={me} />)}
           {page('/test', <TestPage me={me} />)}
           {page('/knowledge', <KnowledgePage />)}
           {page('/team', <TeamPage me={me} />)}
